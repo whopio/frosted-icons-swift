@@ -1,0 +1,30 @@
+name: FrostedIcons
+options:
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "15.0"
+targets:
+  FrostedIcons:
+    type: framework
+    platform: auto
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: Sources/FrostedIcons
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.whop.FrostedIcons
+        PRODUCT_MODULE_NAME: FrostedIcons
+        GENERATE_INFOPLIST_FILE: YES
+        BUILD_LIBRARY_FOR_DISTRIBUTION: YES
+        SKIP_INSTALL: NO
+        SWIFT_VERSION: "5.0"
+        SWIFT_EMIT_LOC_STRINGS: NO
+        SUPPORTS_MACCATALYST: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        MARKETING_VERSION: "0.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+      configs:
+        Release:
+          SWIFT_COMPILATION_MODE: wholemodule
+          SWIFT_OPTIMIZATION_LEVEL: -Osize
+    scheme: {}
