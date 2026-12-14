@@ -1,6 +1,8 @@
 @_exported import FrostedUICore
 
 public extension FrostedIconSet {
+    // Keep the large enum-to-name conversion out of each generated family initializer.
+    @inline(never)
     init(
         size12: FrostedIcon,
         size16: FrostedIcon,
