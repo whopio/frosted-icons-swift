@@ -1,23 +1,21 @@
-import SwiftUI
+@_exported import FrostedUICore
 
-public struct FrostedIconSet {
-    public let size12: FrostedIcon
-    public let size16: FrostedIcon
-    public let size20: FrostedIcon
-    public let size24: FrostedIcon
-    public let size32: FrostedIcon
-
-    public init(
+public extension FrostedIconSet {
+    // Keep the large enum-to-name conversion out of each generated family initializer.
+    @inline(never)
+    init(
         size12: FrostedIcon,
         size16: FrostedIcon,
         size20: FrostedIcon,
         size24: FrostedIcon,
         size32: FrostedIcon
     ) {
-        self.size12 = size12
-        self.size16 = size16
-        self.size20 = size20
-        self.size24 = size24
-        self.size32 = size32
+        self.init(
+            size12: FrostedIconResource(size12.rawValue, bundle: .module),
+            size16: FrostedIconResource(size16.rawValue, bundle: .module),
+            size20: FrostedIconResource(size20.rawValue, bundle: .module),
+            size24: FrostedIconResource(size24.rawValue, bundle: .module),
+            size32: FrostedIconResource(size32.rawValue, bundle: .module)
+        )
     }
 }

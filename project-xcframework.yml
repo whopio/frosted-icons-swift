@@ -3,8 +3,13 @@ options:
   deploymentTarget:
     iOS: "17.0"
     macOS: "15.0"
+projectReferences:
+  FrostedUI:
+    path: ${FROSTED_UI_SOURCE}/FrostedUI.xcodeproj
 targets:
   FrostedIcons:
+    dependencies:
+      - target: FrostedUI/FrostedUICore
     type: framework
     platform: auto
     supportedDestinations: [iOS, macOS]
@@ -27,4 +32,19 @@ targets:
         Release:
           SWIFT_COMPILATION_MODE: wholemodule
           SWIFT_OPTIMIZATION_LEVEL: -Osize
-    scheme: {}
+    scheme:
+      testTargets:
+        - FrostedIconsTests
+  FrostedIconsTests:
+    type: bundle.unit-test
+    platform: auto
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: Tests/FrostedIconsTests
+    dependencies:
+      - target: FrostedIcons
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.whop.FrostedIconsTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"

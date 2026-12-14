@@ -17,7 +17,7 @@ class PublishTests < Minitest::Test
     @wrong_parent = false
     @source_status = "behind"
     @release = { "draft" => false, "prerelease" => false, "assets" => [{ "name" => File.basename(@archive) }] }
-    @manifest = FrostedRelease.manifest("whopio/frosted-icons-swift", "0.9.0", Digest::SHA256.file(@hosted).hexdigest)
+    @manifest = FrostedRelease.manifest("whopio/frosted-icons-swift", "0.9.0", Digest::SHA256.file(@hosted).hexdigest, "0.10.0")
     @real_run = FrostedRelease.method(:run)
   end
 
@@ -29,6 +29,7 @@ class PublishTests < Minitest::Test
     Dir.mktmpdir do |directory|
       FileUtils.mkdir_p(File.join(directory, "FrostedIcons.xcframework"))
       File.write(File.join(directory, "FrostedIcons.xcframework/source-revision.txt"), revision)
+      File.write(File.join(directory, "FrostedIcons.xcframework/core-source-revision.txt"), @source)
       File.write(File.join(directory, "build.txt"), payload)
       FileUtils.rm_f(path)
       _, status = Open3.capture2("zip", "-qr", path, "FrostedIcons.xcframework", "build.txt", chdir: directory)
@@ -55,6 +56,7 @@ class PublishTests < Minitest::Test
       @mutations << [path, payload]
       return { "sha" => "generated" }
     end
+    return { "parents" => [{ "sha" => @source }] } if path.start_with?("repos/whopio/frosted-ui-swift/commits/binary%2F")
     case path
     when %r{/releases/tags/} then @release
     when %r{/compare/} then { "status" => @source_status }
@@ -71,7 +73,9 @@ class PublishTests < Minitest::Test
   def publish(extra_args = [])
     FrostedRelease.stub(:run, method(:run_command)) do
       FrostedRelease.stub(:api, method(:api)) do
-        FrostedRelease.main(["0.9.0", @archive] + extra_args)
+        FrostedRelease.stub(:core_release_tag, ->(_root, allow_draft: false) { allow_draft ? "0.0.0" : "0.10.0" }) do
+          FrostedRelease.main(["0.9.0", @archive] + extra_args)
+        end
       end
     end
   end
@@ -126,7 +130,7 @@ class PublishTests < Minitest::Test
     @release["assets"] = []
     publish
     assert @commands.any? { |args| args[2] == "upload" }
-    expected = FrostedRelease.manifest("whopio/frosted-icons-swift", "0.9.0", Digest::SHA256.file(@archive).hexdigest)
+    expected = FrostedRelease.manifest("whopio/frosted-icons-swift", "0.9.0", Digest::SHA256.file(@archive).hexdigest, "0.10.0")
     assert_equal expected, @mutations.first.last.fetch("tree").first.fetch("content")
   end
 
@@ -138,10 +142,29 @@ class PublishTests < Minitest::Test
     assert_empty @mutations
   end
 
+  def test_archive_built_against_another_core_is_rejected
+    error = assert_raises(RuntimeError) { FrostedRelease.validate_archive(@archive, @source, core_source: "b" * 40) }
+    assert_match(/different FrostedUICore revision/, error.message)
+  end
+
+  def test_draft_core_dependency_cannot_be_published
+    File.write(File.join(@root, "Package.swift"), '.package(url: "https://github.com/whopio/frosted-ui-swift.git", revision: "draft")')
+    assert_match(/released source version/, assert_raises(RuntimeError) { FrostedRelease.core_release_tag(@root) }.message)
+    assert_equal "0.0.0", FrostedRelease.core_release_tag(@root, allow_draft: true)
+  end
+
+  def test_released_core_requirement_selects_matching_binary_tag
+    File.write(File.join(@root, "Package.swift"), '.package(url: "https://github.com/whopio/frosted-ui-swift.git", from: "0.10.0")')
+    assert_equal "0.10.0", FrostedRelease.core_release_tag(@root)
+    assert_equal "0.10.0", FrostedRelease.core_release_tag(@root, allow_draft: true)
+    assert_includes @manifest, 'revision: "binary/0.10.0"'
+    assert_includes @manifest, '.product(name: "FrostedUICore", package: "frosted-ui-swift")'
+  end
+
   def test_prepare_only_does_not_access_github
     path = File.join(@root, "Package.swift")
     publish(["--prepare-only", path])
-    assert_equal FrostedRelease.manifest("whopio/frosted-icons-swift", "0.9.0", Digest::SHA256.file(@archive).hexdigest), File.read(path)
+    assert_equal FrostedRelease.manifest("whopio/frosted-icons-swift", "0.9.0", Digest::SHA256.file(@archive).hexdigest, "0.0.0"), File.read(path)
     assert_empty @commands
     assert_empty @mutations
   end

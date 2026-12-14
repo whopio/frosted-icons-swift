@@ -23,6 +23,7 @@ echo "Generating Swift icon enums and IconSet definitions into $OUTPUT_FILE"
 
 # Start the Swift file with the import statement and enum definition
 cat <<'EOT' > "$OUTPUT_FILE"
+import FrostedUICore
 import SwiftUI
 #if canImport(UIKit)
 import UIKit

@@ -1,3 +1,4 @@
+import FrostedUICore
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
