@@ -46,14 +46,15 @@ Button("Continue") {}.buttonStyle(.frosted(size: .two, color: .gray, leading: .p
 initializers. Code requiring the concrete `FrostedIcon` enum should use an
 individual case such as `FrostedIcon.plus24`.
 
-This draft pins the UI/Core PR revision until Core is released. Version `0.1.0`
-contains the original standalone types and does not provide this shared-core API.
-Before releasing this update, publish UI/Core, then replace the draft dependency
-in `Package.swift` with `from: "<released UI version>"`. The binary publisher checks
-that the matching UI `binary/<version>` tag exists and belongs to that source
-release. It refuses to publish against a draft dependency. Consumers importing
-both binary products must use that same UI binary tag. Use source packages for
-both libraries or binary packages for both; do not mix the two distributions.
+Version `0.2.0` uses the shared Core types from Frosted UI `0.10.0`. Version
+`0.1.0` contains the original standalone types and does not provide this API.
+The binary package depends on UI `binary/0.10.0`; consumers importing both binary
+products must use that same UI binary tag. Use source packages for both libraries
+or binary packages for both; do not mix the two distributions.
+
+Publish the required UI/Core source and binary release before releasing icons.
+The binary publisher checks that the matching UI binary tag exists and belongs
+to the source release, and refuses to publish against a draft dependency.
 
 Extracted from [Frosted UI Swift](https://github.com/whopio/frosted-ui-swift/tree/1b1d6658)
 with its source and XCFramework distribution setup.
@@ -89,9 +90,9 @@ bash bin/verify_xcframework.sh .build/xcframework/FrostedIcons.xcframework
 ```
 
 Binary consumers receive Core from the UI repository, never a second copy inside
-this framework. For local builds before the UI/Core release, set
-`FROSTED_UI_SOURCE` to the UI draft checkout; otherwise `bin/prepare_core.sh`
-checks out the dependency declared in `Package.swift`. The distribution build
+this framework. For local development, set `FROSTED_UI_SOURCE` to a UI source checkout;
+otherwise `bin/prepare_core.sh` checks out the dependency declared in
+`Package.swift`. The distribution build
 compiles that checkout's Core target with library evolution enabled.
 
 The framework carries its compiled `Assets.car`. Raw catalogs and generated icon
