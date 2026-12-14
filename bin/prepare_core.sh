@@ -22,8 +22,10 @@ PYTHON
 )
     if [ ! -d "$FROSTED_UI_SOURCE/.git" ]; then
         git clone --filter=blob:none --no-checkout https://github.com/whopio/frosted-ui-swift.git "$FROSTED_UI_SOURCE"
+    elif [ -n "$(git -C "$FROSTED_UI_SOURCE" status --porcelain --untracked-files=no)" ]; then
+        echo "Frosted UI source has tracked changes; refusing to replace the checkout." >&2
+        exit 1
     fi
-    test -z "$(git -C "$FROSTED_UI_SOURCE" status --porcelain --untracked-files=no)"
     git -C "$FROSTED_UI_SOURCE" fetch origin "$core_ref"
     git -C "$FROSTED_UI_SOURCE" checkout --detach FETCH_HEAD
 fi
