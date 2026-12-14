@@ -46,7 +46,7 @@ Button("Continue") {}.buttonStyle(.frosted(size: .two, color: .gray, leading: .p
 initializers. Code requiring the concrete `FrostedIcon` enum should use an
 individual case such as `FrostedIcon.plus24`.
 
-Version `0.2.0` uses the shared Core types from Frosted UI `0.10.0`. Version
+Version `0.1.1` uses the shared Core types from Frosted UI `0.10.0`. Version
 `0.1.0` contains the original standalone types and does not provide this API.
 The binary package depends on UI `binary/0.10.0`; consumers importing both binary
 products must use that same UI binary tag. Use source packages for both libraries
