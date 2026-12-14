@@ -20,7 +20,6 @@ struct Consumer: View {
     var body: some View {
         VStack {
             Image(FrostedIcon.plus16)
-            Image(FrostedBrandAsset.beakerGreen)
             Image(FrostedIconSet.plus.size24)
         }
     }
