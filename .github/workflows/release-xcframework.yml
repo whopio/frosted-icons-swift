@@ -54,8 +54,12 @@ jobs:
           ruby-version: "3.4"
       - name: Test publication recovery
         run: ruby Tests/ReleaseTests/test_publish_xcframework.rb
-      - name: Test source package icon API
-        run: swift test --filter FrostedIcon
+      - name: Test icon loading with compiled assets
+        run: |
+          bash bin/prepare_core.sh
+          xcodebuild test -project FrostedIcons.xcodeproj -scheme FrostedIcons \
+            -destination 'platform=macOS' -only-testing:FrostedIconsTests \
+            CODE_SIGNING_ALLOWED=NO
       - name: Build distribution archives
         run: bash bin/build_xcframework.sh
       - name: Compile binary consumers for every architecture
