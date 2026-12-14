@@ -52,23 +52,24 @@ Before releasing this update, publish UI/Core, then replace the draft dependency
 in `Package.swift` with `from: "<released UI version>"`. The binary publisher checks
 that the matching UI `binary/<version>` tag exists and belongs to that source
 release. It refuses to publish against a draft dependency. Consumers importing
-both binary products must use that same UI binary tag.
+both binary products must use that same UI binary tag. Use source packages for
+both libraries or binary packages for both; do not mix the two distributions.
 
 Extracted from [Frosted UI Swift](https://github.com/whopio/frosted-ui-swift/tree/1b1d6658)
 with its source and XCFramework distribution setup.
 
 ## Binary distribution
 
-Publishing a stable GitHub release (for example, `0.1.0`) runs `Release XCFramework`.
+Publishing a new stable GitHub release runs `Release XCFramework`.
 It archives iOS, iOS Simulator, macOS and Mac Catalyst with Xcode 26.5, checks imports
 for every architecture, attaches `FrostedIcons.xcframework.zip` to that release, and
-creates the matching `binary/0.1.0` tag. The source release must be a commit on `main`.
+creates the matching `binary/<version>` tag. The source release must be a commit on `main`.
 
 The binary tag keeps the source tree and replaces only `Package.swift` with a
 checksum-pinned binary target and a dependency on the released Core binary. Consumers opt in without changing their imports:
 
 ```swift
-.package(url: "https://github.com/whopio/frosted-icons-swift.git", revision: "binary/0.1.0")
+.package(url: "https://github.com/whopio/frosted-icons-swift.git", revision: "binary/<version>")
 ```
 
 Use a binary tag only after its release workflow succeeds. Ordinary version tags
