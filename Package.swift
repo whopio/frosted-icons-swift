@@ -4,19 +4,22 @@ import PackageDescription
 let package = Package(
     name: "FrostedIcons",
     platforms: [.iOS(.v17), .macOS(.v15)],
-    products: [
-        .library(name: "FrostedIcons", type: .dynamic, targets: ["FrostedIcons"]),
-    ],
+    products: [.library(name: "FrostedIcons", targets: ["FrostedIconsDependencies"])],
     dependencies: [
-        .package(url: "https://github.com/whopio/frosted-ui-swift.git", from: "0.10.0"),
+        .package(url: "https://github.com/whopio/frosted-ui-swift.git", revision: "binary/0.10.0"),
     ],
     targets: [
         .target(
-            name: "FrostedIcons",
-            dependencies: [.product(name: "FrostedUICore", package: "frosted-ui-swift")],
-            resources: [.process("Resources")]
+            name: "FrostedIconsDependencies",
+            dependencies: [
+                "FrostedIcons",
+                .product(name: "FrostedUICore", package: "frosted-ui-swift"),
+            ]
         ),
-        .testTarget(name: "FrostedIconsTests", dependencies: ["FrostedIcons"]),
-    ],
-    swiftLanguageModes: [.v5]
+        .binaryTarget(
+            name: "FrostedIcons",
+            url: "https://github.com/whopio/frosted-icons-swift/releases/download/0.1.1/FrostedIcons.xcframework.zip",
+            checksum: "545d5a507a4f4bde8d584b6101af34859f6999440674696bbb14b0270bf7f7bb"
+        ),
+    ]
 )
