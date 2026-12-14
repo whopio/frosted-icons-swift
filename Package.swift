@@ -8,7 +8,7 @@ let package = Package(
         .library(name: "FrostedIcons", type: .dynamic, targets: ["FrostedIcons"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/whopio/frosted-ui-swift.git", revision: "f53c375dfabc3345925bb91c11a45c3dc0285516"),
+        .package(url: "https://github.com/whopio/frosted-ui-swift.git", revision: "5aa7db4995e8ef8248be3e3dd34c8bd4e2eb4eb7"),
     ],
     targets: [
         .target(
