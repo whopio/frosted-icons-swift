@@ -22,7 +22,7 @@ module FrostedRelease
     JSON.parse(run(*args, data: payload && JSON.generate(payload)))
   end
 
-  def manifest(repository, tag, checksum)
+  def manifest(repository, tag, checksum, core_tag)
     <<~SWIFT
       // swift-tools-version: 6.0
       import PackageDescription
@@ -30,8 +30,18 @@ module FrostedRelease
       let package = Package(
           name: "FrostedIcons",
           platforms: [.iOS(.v17), .macOS(.v15)],
-          products: [.library(name: "FrostedIcons", targets: ["FrostedIcons"])],
+          products: [.library(name: "FrostedIcons", targets: ["FrostedIconsDependencies"])],
+          dependencies: [
+              .package(url: "https://github.com/whopio/frosted-ui-swift.git", revision: "binary/#{core_tag}"),
+          ],
           targets: [
+              .target(
+                  name: "FrostedIconsDependencies",
+                  dependencies: [
+                      "FrostedIcons",
+                      .product(name: "FrostedUICore", package: "frosted-ui-swift"),
+                  ]
+              ),
               .binaryTarget(
                   name: "FrostedIcons",
                   url: "https://github.com/#{repository}/releases/download/#{tag}/FrostedIcons.xcframework.zip",
@@ -42,9 +52,22 @@ module FrostedRelease
     SWIFT
   end
 
-  def validate_archive(archive, source)
+  def core_release_tag(root, allow_draft: false)
+    source_manifest = File.read(File.join(root, "Package.swift"))
+    match = source_manifest.match(/\.package\(\s*url:\s*"https:\/\/github\.com\/whopio\/frosted-ui-swift(?:\.git)?",\s*(?:from|exact):\s*"(\d+\.\d+\.\d+)"\s*\)/)
+    return match[1] if match
+    return "0.0.0" if allow_draft
+
+    raise "Publish Frosted UI/Core first and replace the draft dependency with a released source version before publishing icons"
+  end
+
+  def validate_archive(archive, source, core_source: nil)
     revision = run("unzip", "-p", File.expand_path(archive), "FrostedIcons.xcframework/source-revision.txt")
     raise "Archive does not match the source release commit" unless revision == source
+    if core_source
+      core_revision = run("unzip", "-p", File.expand_path(archive), "FrostedIcons.xcframework/core-source-revision.txt")
+      raise "Archive was built against a different FrostedUICore revision" unless core_revision == core_source
+    end
   end
 
   def main(args = ARGV)
@@ -67,12 +90,21 @@ module FrostedRelease
     source = run("git", "-C", root, "rev-parse", "HEAD")
     validate_archive(archive, source)
     if options[:prepare_only]
-      File.write(options[:prepare_only], manifest(repository, tag, Digest::SHA256.file(archive).hexdigest))
+      File.write(options[:prepare_only], manifest(repository, tag, Digest::SHA256.file(archive).hexdigest, core_release_tag(root, allow_draft: true)))
       return
     end
 
     unless run("git", "-C", root, "status", "--porcelain", "--untracked-files=no").empty?
       raise "Publish from a clean source checkout"
+    end
+
+    core_tag = core_release_tag(root)
+    core_prefix = "repos/whopio/frosted-ui-swift"
+    core_source = api("#{core_prefix}/commits/#{core_tag}").fetch("sha")
+    validate_archive(archive, source, core_source: core_source)
+    core_binary = api("#{core_prefix}/commits/binary%2F#{core_tag}")
+    unless core_binary.fetch("parents").map { |parent| parent.fetch("sha") } == [core_source]
+      raise "FrostedUICore binary tag does not match its source release"
     end
 
     prefix = "repos/#{repository}"
@@ -88,13 +120,13 @@ module FrostedRelease
         run("gh", "release", "download", tag, "--repo", repository,
             "--pattern", File.basename(archive), "--dir", directory)
         archive = File.join(directory, File.basename(archive))
-        validate_archive(archive, source)
+        validate_archive(archive, source, core_source: core_source)
       else
         raise "Cannot attach a new archive to an immutable published release" if release["immutable"]
 
         run("gh", "release", "upload", tag, archive, "--repo", repository)
       end
-      manifest(repository, tag, Digest::SHA256.file(archive).hexdigest)
+      manifest(repository, tag, Digest::SHA256.file(archive).hexdigest, core_tag)
     end
 
     binary_tag = "binary/#{tag}"

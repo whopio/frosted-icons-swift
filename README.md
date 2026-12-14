@@ -1,12 +1,15 @@
 # Frosted Icons for Swift
 
 Standalone Frosted icons and pictograms for SwiftUI, UIKit, and AppKit. Supports
-iOS 17+, macOS 15+, and Mac Catalyst, with no dependency on Frosted UI.
+iOS 17+, macOS 15+, and Mac Catalyst, depending only on the resource-free `FrostedUICore` product from the Frosted UI repository.
+The UI components are not linked by an icons-only consumer.
 
 ## Installation
 
+During review, use the shared-core branch:
+
 ```swift
-.package(url: "https://github.com/whopio/frosted-icons-swift.git", from: "0.1.0")
+.package(url: "https://github.com/whopio/frosted-icons-swift.git", branch: "xzebra/shared-frosted-core")
 ```
 
 Add `.product(name: "FrostedIcons", package: "frosted-icons-swift")` to your target,
@@ -21,12 +24,35 @@ Image(FrostedIconSet.plus.size24)
 Image(FrostedBrandAsset.beakerGreen)
 ```
 
-The existing `FrostedIcon`, `FrostedIconSet`, `FrostedBrandAsset`, and
-`Image` / `UIImage` / `NSImage` APIs are preserved. When migrating from Frosted UI,
+The `FrostedIcon` and `FrostedBrandAsset` enums remain in this package.
+`FrostedIconSet` is defined in Core and re-exported here; this package generates
+its named families. When migrating from Frosted UI,
 add this product and `import FrostedIcons` wherever those APIs are used. Use a
 Frosted UI version with the icon extraction when importing both modules; older
-Frosted UI versions contain their own copies of these types. Neither package
-depends on the other.
+Frosted UI versions contain their own copies of these types.
+
+The shared Core type lets UI components select the right artwork automatically:
+
+```swift
+import FrostedUI
+import FrostedIcons
+
+FrostedIconButton(size: .three, color: .gray, icon: .plus) {}
+Button("Continue") {}.buttonStyle(.frosted(size: .two, color: .gray, leading: .plus))
+```
+
+`FrostedIconSet.size12` through `size32` now return bundle-aware
+`FrostedIconResource` values. They work with `Image`, `UIImage`, and `NSImage`
+initializers. Code requiring the concrete `FrostedIcon` enum should use an
+individual case such as `FrostedIcon.plus24`.
+
+This draft pins the UI/Core PR revision until Core is released. Version `0.1.0`
+contains the original standalone types and does not provide this shared-core API.
+Before releasing this update, publish UI/Core, then replace the draft dependency
+in `Package.swift` with `from: "<released UI version>"`. The binary publisher checks
+that the matching UI `binary/<version>` tag exists and belongs to that source
+release. It refuses to publish against a draft dependency. Consumers importing
+both binary products must use that same UI binary tag.
 
 Extracted from [Frosted UI Swift](https://github.com/whopio/frosted-ui-swift/tree/1b1d6658)
 with its source and XCFramework distribution setup.
@@ -39,7 +65,7 @@ for every architecture, attaches `FrostedIcons.xcframework.zip` to that release,
 creates the matching `binary/0.1.0` tag. The source release must be a commit on `main`.
 
 The binary tag keeps the source tree and replaces only `Package.swift` with a
-checksum-pinned binary target. Consumers opt in without changing their imports:
+checksum-pinned binary target and a dependency on the released Core binary. Consumers opt in without changing their imports:
 
 ```swift
 .package(url: "https://github.com/whopio/frosted-icons-swift.git", revision: "binary/0.1.0")
@@ -60,6 +86,12 @@ builds can sign with an installed Apple identity:
 FROSTED_SIGNING_IDENTITY="<Apple signing identity>" bash bin/build_xcframework.sh
 bash bin/verify_xcframework.sh .build/xcframework/FrostedIcons.xcframework
 ```
+
+Binary consumers receive Core from the UI repository, never a second copy inside
+this framework. For local builds before the UI/Core release, set
+`FROSTED_UI_SOURCE` to the UI draft checkout; otherwise `bin/prepare_core.sh`
+checks out the dependency declared in `Package.swift`. The distribution build
+compiles that checkout's Core target with library evolution enabled.
 
 The framework carries its compiled `Assets.car`. Raw catalogs and generated icon
 declarations remain in the binary tag for consumers that trim assets. Trim only

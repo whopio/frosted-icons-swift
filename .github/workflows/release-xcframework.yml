@@ -11,12 +11,14 @@ on:
         type: string
   pull_request:
     paths:
+      - Package.swift
       - Sources/**
       - bin/build_xcframework.sh
+      - bin/prepare_core.sh
       - bin/publish_xcframework.rb
       - bin/verify_xcframework.sh
       - project-xcframework.yml
-      - Tests/ReleaseTests/**
+      - Tests/**
       - .github/workflows/release-xcframework.yml
 
 permissions:
@@ -52,6 +54,8 @@ jobs:
           ruby-version: "3.4"
       - name: Test publication recovery
         run: ruby Tests/ReleaseTests/test_publish_xcframework.rb
+      - name: Test source package icon API
+        run: swift test --filter FrostedIcon
       - name: Build distribution archives
         run: bash bin/build_xcframework.sh
       - name: Compile binary consumers for every architecture

@@ -2,9 +2,13 @@
 set -euo pipefail
 
 FRAMEWORK="${1:?XCFramework path required}"
+CORE_FRAMEWORK="${2:-$(dirname "$FRAMEWORK")/FrostedUICore.xcframework}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 cp -R "$FRAMEWORK" "$WORK/FrostedIcons.xcframework"
+cp -R "$CORE_FRAMEWORK" "$WORK/FrostedUICore.xcframework"
+find "$WORK/FrostedUICore.xcframework" -type f -name '*.swiftmodule' -delete
+CORE_FRAMEWORK="$WORK/FrostedUICore.xcframework"
 find "$WORK/FrostedIcons.xcframework" -type f -name '*.swiftmodule' -delete
 FRAMEWORK="$WORK/FrostedIcons.xcframework"
 
@@ -31,7 +35,7 @@ for target in arm64-apple-ios17.0 arm64-apple-ios17.0-simulator x86_64-apple-ios
         *) sdk=iphoneos; slice=ios-arm64 ;;
     esac
     sdk_path="$(xcrun --sdk "$sdk" --show-sdk-path)"
-    search_paths=(-F "$FRAMEWORK/$slice")
+    search_paths=(-F "$FRAMEWORK/$slice" -F "$CORE_FRAMEWORK/$slice")
     if [[ "$target" == *macabi ]]; then
         search_paths+=(-Fsystem "$sdk_path/System/iOSSupport/System/Library/Frameworks")
     fi
